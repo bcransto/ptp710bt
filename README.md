@@ -72,6 +72,29 @@ work. Text that starts with a dash needs `--` in front of it:
 else on the remote machine. Copy or symlink the script onto your `PATH` to use
 it as plain `label`.
 
+### macOS shortcut
+
+`shortcut/Print Label.shortcut` wraps this in a Shortcuts app shortcut that
+asks for the label text and a length (a number of mm, or `auto`), so you can
+print from the menu bar, a keyboard shortcut or Spotlight.
+
+1. Put a `label` command at `~/.local/bin/label` that prints without needing
+   any environment set up, for example a wrapper around `scripts/label`:
+
+   ```bash
+   #!/bin/zsh
+   PTP710_HOST=printer-host exec /path/to/ptp710bt/scripts/label "$@"
+   ```
+
+   To print on a printer attached to the same Mac instead, make it
+   `exec ptp710 text "$@"`.
+2. In Shortcuts, turn on Settings → Advanced → Allow Running Scripts.
+3. Open `Print Label.shortcut` and choose Add Shortcut. The first run asks
+   for permission to run a shell script.
+
+The shortcut's script is `shortcut/print-label.zsh`; after changing it,
+rebuild the shortcut with `python3 shortcut/build.py`.
+
 ## Use from Python
 
 ```python
