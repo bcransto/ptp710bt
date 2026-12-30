@@ -25,6 +25,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="04f9", ATTR{idProduct}=="20af", MODE="0666"
 uv run ptp710 status
 uv run ptp710 text "Hello world"
 uv run ptp710 text "Line one\nLine two" --font-size 48
+uv run ptp710 text "Fixed length" --length 60
 uv run ptp710 image logo.png
 uv run ptp710 text "Check first" --preview label.png
 ```
@@ -38,6 +39,7 @@ Common options for `text` and `image`:
 | Option | Effect |
 | --- | --- |
 | `-n N` | print N copies |
+| `--length MM` | fixed label length, margins included; content is centred and shrunk to fit |
 | `--margin MM` | blank feed at each end (default 2 mm) |
 | `--chain` | skip the final feed and cut, saving tape on the next label |
 | `--no-cut` | do not cut between labels |

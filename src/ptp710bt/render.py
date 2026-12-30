@@ -32,10 +32,12 @@ def render_text(
     font_size: int | None = None,
     align: str = "center",
     padding: int = 0,
+    max_width: int | None = None,
 ) -> Image.Image:
     """Render (possibly multi-line) text to fit a tape ``pins`` dots high.
 
-    Without ``font_size`` the text is scaled to fill the tape height.
+    Without ``font_size`` the text is scaled to fill the tape height, and
+    shrunk further if needed to stay within ``max_width`` dots.
     ``padding`` adds blank dots at both ends of the label.
     """
     text = text.replace("\\n", "\n")
@@ -48,15 +50,23 @@ def render_text(
         box = probe.multiline_textbbox((0, 0), text, font=f, align=align, spacing=size // 8)
         return f, box
 
+    def fits(box):
+        return box[3] - box[1] <= pins and (max_width is None or box[2] - box[0] <= max_width)
+
     if font_size is None:
         size = pins
         f, box = measure(size)
         # Scale to the ink height, then step down until it really fits.
         size = max(6, int(size * pins / max(1, box[3] - box[1])))
         f, box = measure(size)
-        while box[3] - box[1] > pins and size > 6:
+        if max_width is not None and box[2] - box[0] > max_width:
+            size = max(6, int(size * max_width / (box[2] - box[0])))
+            f, box = measure(size)
+        while not fits(box) and size > 6:
             size -= 1
             f, box = measure(size)
+        if not fits(box):
+            raise ValueError("text does not fit in that label length, even at the smallest size")
     else:
         f, box = measure(font_size)
         size = font_size
@@ -64,6 +74,11 @@ def render_text(
             raise ValueError(
                 f"text is {box[3] - box[1]} px tall at size {font_size}, "
                 f"but the tape prints {pins} px"
+            )
+        if max_width is not None and box[2] - box[0] > max_width:
+            raise ValueError(
+                f"text is {box[2] - box[0]} px long at size {font_size}, "
+                f"but the label length only allows {max_width} px"
             )
 
     w, h = box[2] - box[0], box[3] - box[1]
@@ -79,8 +94,28 @@ def render_text(
     return img
 
 
-def load_image(path: str, pins: int, *, rotate: int = 0, invert: bool = False) -> Image.Image:
-    """Load an image and scale it so its height matches the tape."""
+def fit_to_length(img: Image.Image, width: int, align: str = "center") -> Image.Image:
+    """Place ``img`` on a blank label exactly ``width`` dots long."""
+    if img.width > width:
+        raise ValueError(f"content is {img.width} px long but the label only allows {width} px")
+    x = {"left": 0, "right": width - img.width}.get(align, (width - img.width) // 2)
+    out = Image.new("L", (width, img.height), 255)
+    out.paste(img.convert("L"), (x, 0))
+    return out
+
+
+def load_image(
+    path: str,
+    pins: int,
+    *,
+    rotate: int = 0,
+    invert: bool = False,
+    max_width: int | None = None,
+) -> Image.Image:
+    """Load an image and scale it so its height matches the tape.
+
+    With ``max_width`` it is scaled down further if needed to fit that length.
+    """
     img = Image.open(path)
     img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "LA", "P"):
@@ -93,7 +128,10 @@ def load_image(path: str, pins: int, *, rotate: int = 0, invert: bool = False) -
         img = img.rotate(-rotate, expand=True, fillcolor=255)
     if invert:
         img = ImageOps.invert(img)
-    if img.height != pins:
-        width = max(1, round(img.width * pins / img.height))
-        img = img.resize((width, pins), Image.Resampling.LANCZOS)
+    scale = pins / img.height
+    if max_width is not None:
+        scale = min(scale, max_width / img.width)
+    size = (max(1, round(img.width * scale)), max(1, min(pins, round(img.height * scale))))
+    if size != img.size:
+        img = img.resize(size, Image.Resampling.LANCZOS)
     return img

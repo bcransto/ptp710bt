@@ -23,6 +23,11 @@ def _add_print_options(p: argparse.ArgumentParser) -> None:
         "--margin", type=float, default=2.0, metavar="MM",
         help="blank feed at each end of the label in mm (default 2)",
     )
+    p.add_argument(
+        "--length", type=float, metavar="MM",
+        help="fixed label length in mm, margins included; content is shrunk to fit "
+        "(default: as long as the content needs)",
+    )
     p.add_argument("--threshold", type=int, default=128, help="black/white cutoff, 0-255")
     p.add_argument(
         "--preview", metavar="FILE.png",
@@ -39,9 +44,22 @@ def _print(args, make_image) -> int:
     if args.copies < 1:
         raise PrinterError("--copies must be at least 1")
     margin_dots = round(args.margin / 25.4 * protocol.DPI)
+    max_width = None
+    if args.length is not None:
+        max_width = round(args.length / 25.4 * protocol.DPI) - 2 * margin_dots
+        if max_width < 8:
+            raise PrinterError(
+                f"--length {args.length:g} mm is too short for {args.margin:g} mm margins"
+            )
+
+    def build_image(pins):
+        img = make_image(pins, max_width)
+        if max_width is not None:
+            img = render.fit_to_length(img, max_width, getattr(args, "align", "center"))
+        return img
 
     if args.preview and args.tape:
-        img = make_image(protocol.printable_pins(args.tape))
+        img = build_image(protocol.printable_pins(args.tape))
         img.save(args.preview)
         print(f"wrote {args.preview} ({img.width}x{img.height} px, {args.tape} mm tape)")
         return 0
@@ -55,7 +73,7 @@ def _print(args, make_image) -> int:
         if args.tape and args.tape != st.tape_mm:
             raise PrinterError(f"--tape {args.tape} given but {st.tape_mm} mm tape is loaded")
 
-        img = make_image(st.pins)
+        img = build_image(st.pins)
         if args.preview:
             img.save(args.preview)
             print(f"wrote {args.preview} ({img.width}x{img.height} px, {st.tape_mm} mm tape)")
@@ -76,7 +94,7 @@ def _print(args, make_image) -> int:
             )
             for i in range(args.copies)
         ]
-        length_mm = len(lines) / protocol.DPI * 25.4
+        length_mm = (len(lines) + 2 * margin_dots) / protocol.DPI * 25.4
         print(
             f"printing {args.copies} x {length_mm:.0f} mm on {st.tape_mm} mm "
             f"{st.media_name} tape...",
@@ -105,8 +123,9 @@ def cmd_text(args) -> int:
     text = " ".join(args.text)
     return _print(
         args,
-        lambda pins: render.render_text(
-            text, pins, font=args.font, font_size=args.font_size, align=args.align
+        lambda pins, max_width: render.render_text(
+            text, pins, font=args.font, font_size=args.font_size, align=args.align,
+            max_width=max_width,
         ),
     )
 
@@ -114,7 +133,9 @@ def cmd_text(args) -> int:
 def cmd_image(args) -> int:
     return _print(
         args,
-        lambda pins: render.load_image(args.file, pins, rotate=args.rotate, invert=args.invert),
+        lambda pins, max_width: render.load_image(
+            args.file, pins, rotate=args.rotate, invert=args.invert, max_width=max_width
+        ),
     )
 
 
