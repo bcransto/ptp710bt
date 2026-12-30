@@ -1,0 +1,24 @@
+[project]
+name = "ptp710bt"
+version = "0.1.0"
+description = "Open source USB driver and CLI for the Brother P-touch CUBE Plus (PT-P710BT) label printer"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = [
+    "pyusb>=1.2",
+    "pillow>=10.1",
+]
+
+[project.scripts]
+ptp710 = "ptp710bt.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ptp710bt"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
