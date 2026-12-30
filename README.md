@@ -95,6 +95,36 @@ print from the menu bar, a keyboard shortcut or Spotlight.
 The shortcut's script is `shortcut/print-label.zsh`; after changing it,
 rebuild the shortcut with `python3 shortcut/build.py`.
 
+### iPhone and iPad shortcut
+
+`shortcut/Print Label over SSH.shortcut` does the same from a phone or tablet
+(or a Mac). It cannot run a local script there, so it logs in to the machine
+with the printer over SSH and runs `shortcut/print-label-ssh.sh` on it.
+
+1. On the machine with the printer, turn on SSH (macOS: System Settings →
+   General → Sharing → Remote Login) and make sure `ptp710` is on the `PATH`
+   for SSH commands.
+2. Open the shortcut and choose Add Shortcut. It asks for that machine's host
+   name or address and your user name on it.
+3. On the phone, turn on Settings → Apps → Shortcuts → Advanced → Allow
+   Running Scripts.
+4. Edit the shortcut, expand the "Run script over SSH" step, tap SSH Key and
+   copy the public key. Add it as a line in `~/.ssh/authorized_keys` on the
+   machine with the printer.
+
+The phone has to be able to reach that machine, so a `.local` name only works
+on the same network.
+
+A key in `authorized_keys` normally allows a full login. To limit the phone's
+key to printing labels, put this in front of it on the same line, with the
+path to your checkout:
+
+```
+restrict,pty,command="/bin/sh /path/to/ptp710bt/shortcut/print-label-ssh.sh"
+```
+
+The server then runs that script whatever the shortcut sends.
+
 ## Use from Python
 
 ```python
