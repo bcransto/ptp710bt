@@ -39,7 +39,7 @@ Common options for `text` and `image`:
 | Option | Effect |
 | --- | --- |
 | `-n N` | print N copies |
-| `--length MM` | fixed label length, margins included; content is centred and shrunk to fit |
+| `-l`, `--length MM` | fixed label length, margins included; content is centred and shrunk to fit |
 | `--margin MM` | blank feed at each end (default 2 mm) |
 | `--chain` | skip the final feed and cut, saving tape on the next label |
 | `--no-cut` | do not cut between labels |
@@ -52,6 +52,25 @@ The tape width is read from the printer, so there is nothing to configure.
 The cutter sits about 25 mm past the print head, so every label printed after
 a cut starts with that much blank tape. `--chain` avoids it: the label stays
 in the printer and comes out when the next one is printed.
+
+## Print from another machine
+
+If the printer is attached to an always-on machine, `scripts/label` prints a
+text label on it from anywhere you have SSH access. Install `ptp710` on the
+machine with the printer, make sure it is on the `PATH` for SSH commands, then
+on the machine you are typing at:
+
+```bash
+export PTP710_HOST=printer-host     # the SSH host the printer is attached to
+scripts/label Spare HDMI cables
+scripts/label -l 60 -n 2 Spare HDMI cables
+```
+
+Every argument is passed to `ptp710 text` unchanged, so all of its options
+work. Text that starts with a dash needs `--` in front of it:
+`scripts/label -- -5 degrees`. Set `PTP710_CMD` if the command lives somewhere
+else on the remote machine. Copy or symlink the script onto your `PATH` to use
+it as plain `label`.
 
 ## Use from Python
 

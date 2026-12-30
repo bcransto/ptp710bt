@@ -24,7 +24,7 @@ def _add_print_options(p: argparse.ArgumentParser) -> None:
         help="blank feed at each end of the label in mm (default 2)",
     )
     p.add_argument(
-        "--length", type=float, metavar="MM",
+        "-l", "--length", type=float, metavar="MM",
         help="fixed label length in mm, margins included; content is shrunk to fit "
         "(default: as long as the content needs)",
     )

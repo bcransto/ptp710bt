@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Print a text label on a PT-P710BT that is attached to another machine,
+# by running ptp710 there over SSH.
+#
+#   label [options] TEXT...
+#
+# Everything is passed to "ptp710 text" unchanged, so any of its options work:
+#
+#   label Spare HDMI cables
+#   label -l 60 Spare HDMI cables
+#   label -n 3 --chain Box
+#   label -- -5 degrees          (text that starts with a dash needs --)
+#
+# Environment:
+#   PTP710_HOST  SSH host the printer is attached to (required)
+#   PTP710_CMD   command to run on that host (default: ptp710)
+set -euo pipefail
+
+host=${PTP710_HOST:-}
+cmd=${PTP710_CMD:-ptp710}
+
+if [ -z "$host" ]; then
+  echo "label: set PTP710_HOST to the SSH host the printer is attached to" >&2
+  exit 2
+fi
+if [ $# -eq 0 ]; then
+  echo "usage: label [options] TEXT...   (options are those of 'ptp710 text')" >&2
+  exit 2
+fi
+
+# Single-quote every argument so the remote shell sees it exactly as typed.
+sq="'"
+esc="'\\''"
+remote="$cmd text"
+for arg in "$@"; do
+  remote+=" '${arg//$sq/$esc}'"
+done
+
+exec ssh "$host" "$remote"
